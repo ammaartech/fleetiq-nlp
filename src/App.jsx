@@ -31,6 +31,14 @@ export default function App() {
   );
 }
 
+const ErrorBox = ({ error }) => (error ? <div className="error">⚠ {error}</div> : null);
+
+// Runs an API call, storing the result or a readable error message.
+async function guarded(setError, call) {
+  setError('');
+  try { return await call(); } catch (e) { setError(e.message); return null; }
+}
+
 const Sev = ({ s }) => <span className="sev" style={{ background: SEV_COLOR[s] || '#868e96' }}>{s}</span>;
 
 function Highlight({ text, entities }) {
@@ -49,11 +57,13 @@ function Analyze() {
   const [res, setRes] = useState(null);
   const [batch, setBatch] = useState(null);
   const [loading, setLoading] = useState(false);
-  const run = async (t = text) => { setLoading(true); setBatch(null); setRes(await api.analyze(t)); setLoading(false); };
+  const [error, setError] = useState('');
+  const run = async (t = text) => { setLoading(true); setBatch(null); setRes(await guarded(setError, () => api.analyze(t))); setLoading(false); };
   const runBatch = async () => {
     setLoading(true); setRes(null);
     const lines = text.split('\n').map((s) => s.trim()).filter(Boolean);
-    setBatch((await api.analyzeBatch(lines)).results); setLoading(false);
+    const data = await guarded(setError, () => api.analyzeBatch(lines));
+    setBatch(data?.results || null); setLoading(false);
   };
   return (
     <section>
@@ -66,6 +76,7 @@ function Analyze() {
         <button onClick={() => setText(SAMPLES.join('\n'))}>Load all samples</button>
       </div>
       <div className="chips">{SAMPLES.map((s) => <button key={s} className="chip" onClick={() => { setText(s); run(s); }}>{s.slice(0, 42)}…</button>)}</div>
+      <ErrorBox error={error} />
 
       {res && (
         <div className="grid2">
@@ -89,7 +100,7 @@ function Analyze() {
             <h3>Similar historical incidents</h3>
             <Results rows={res.similar} />
           </div>
-          <div className="card span2 muted small">Normalized tokens: {res.normalized.stems.join(' · ')} — computed {res._via === 'server' ? 'by the serverless API' : 'in the browser'}</div>
+          <div className="card span2 muted small">Normalized tokens: {res.normalized.stems.join(' · ')} — processed by the Python NLP API</div>
         </div>
       )}
       {batch && (
@@ -118,16 +129,18 @@ function Results({ rows }) {
 
 function useMeta() {
   const [meta, setMeta] = useState(null);
-  useEffect(() => { api.stats().then((s) => setMeta(s)); }, []);
-  return meta;
+  const [error, setError] = useState('');
+  useEffect(() => { guarded(setError, api.stats).then(setMeta); }, []);
+  return [meta, error];
 }
 
 function Search() {
-  const stats = useMeta();
+  const [stats] = useMeta();
+  const [error, setError] = useState('');
   const [q, setQ] = useState('motor getting heated');
   const [f, setF] = useState({ city: '', source: '', category: '' });
   const [res, setRes] = useState(null);
-  const run = async () => setRes(await api.search(q, Object.fromEntries(Object.entries(f).filter(([, v]) => v))));
+  const run = async () => setRes(await guarded(setError, () => api.search(q, Object.fromEntries(Object.entries(f).filter(([, v]) => v)))));
   useEffect(() => { run(); }, [f]);
   const meta = stats?.meta;
   return (
@@ -146,6 +159,7 @@ function Search() {
           </select>
         ))}
       </div>}
+      <ErrorBox error={error} />
       {res && <div className="card">
         <p>{res.results.length} results{res.expandedConcepts.length > 0 && <> · query expanded with concept <b>{res.expandedConcepts.join(', ')}</b></>}</p>
         <Results rows={res.results} />
@@ -165,7 +179,8 @@ const QUESTIONS = [
 function Ask() {
   const [q, setQ] = useState(QUESTIONS[0]);
   const [res, setRes] = useState(null);
-  const run = async (x = q) => setRes(await api.ask(x));
+  const [error, setError] = useState('');
+  const run = async (x = q) => setRes(await guarded(setError, () => api.ask(x)));
   return (
     <section>
       <h2>Ask the fleet</h2>
@@ -175,6 +190,7 @@ function Ask() {
         <button className="primary" onClick={() => run()}>Ask</button>
       </div>
       <div className="chips">{QUESTIONS.map((x) => <button key={x} className="chip" onClick={() => { setQ(x); run(x); }}>{x}</button>)}</div>
+      <ErrorBox error={error} />
       {res && <>
         <div className="card">
           <p className="muted small">Understood → city: <b>{res.understood.city || 'any'}</b> · vehicle: <b>{res.understood.vehicle || 'any'}</b> · fault: <b>{res.understood.fault || 'any'}</b> · intent: <b>{res.understood.intent}</b></p>
@@ -196,7 +212,8 @@ function Bars({ data, color = '#3b5bdb' }) {
 }
 
 function Dashboard() {
-  const s = useMeta();
+  const [s, error] = useMeta();
+  if (error) return <ErrorBox error={error} />;
   if (!s) return <p>Loading…</p>;
   return (
     <section>

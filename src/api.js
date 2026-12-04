@@ -1,21 +1,27 @@
-// Calls the Vercel serverless API. If the API is unreachable (e.g. `vite dev` without
-// `vercel dev`), the same NLP engine runs in the browser, so the app never breaks.
-import * as engine from '../lib/nlp.js';
+// Thin client for the Python API (/api/*). All NLP logic runs on the server.
+// Locally, Vite proxies /api to dev_server.py (see vite.config.js); on Vercel the
+// same paths are served by the Python functions in /api.
 
-async function call(path, payload, local) {
+async function request(path, body) {
+  let response;
   try {
-    const r = await fetch(path, payload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) } : undefined);
-    if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error('no api');
-    return { ...(await r.json()), _via: 'server' };
+    response = await fetch(path, body === undefined ? undefined : {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
   } catch {
-    return { ...local(), _via: 'browser' };
+    throw new Error('Cannot reach the FleetIQ API. Is the server running?');
   }
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw new Error(data?.error || `Request failed (${response.status})`);
+  return data;
 }
 
 export const api = {
-  analyze: (text) => call('/api/analyze', { text }, () => engine.analyze(text)),
-  analyzeBatch: (texts) => call('/api/analyze', { texts }, () => ({ results: texts.map(engine.analyze) })),
-  search: (q, f = {}) => call('/api/search', { q, ...f }, () => engine.search(q, { limit: 15, ...f })),
-  ask: (question) => call('/api/ask', { question }, () => engine.ask(question)),
-  stats: () => call('/api/stats', null, () => ({ ...engine.stats(), meta: engine.META })),
+  analyze: (text) => request('/api/analyze', { text }),
+  analyzeBatch: (texts) => request('/api/analyze', { texts }),
+  search: (q, filters = {}) => request('/api/search', { q, ...filters }),
+  ask: (question) => request('/api/ask', { question }),
+  stats: () => request('/api/stats'),
 };

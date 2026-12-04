@@ -43,3 +43,4 @@ mark.TEMPERATURE, mark.VOLTAGE, mark.DISTANCE { background: #e5dbff; } mark.ACTI
 .track span { display: block; height: 100%; border-radius: 6px; }
 .val { text-align: right; font-weight: 600; }
 footer { text-align: center; color: #8a92a6; font-size: 12px; padding: 20px; }
+.error { background: #fff5f5; border: 1px solid #ffc9c9; color: #c92a2a; padding: 10px 14px; border-radius: 10px; margin: 10px 0; }
