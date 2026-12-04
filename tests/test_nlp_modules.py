@@ -81,6 +81,20 @@ class Module3LexicalSemantics(unittest.TestCase):
             self.assertEqual(tokenizer.encode(item["text"])[0], item["ids"])
             self.assertGreater(float(np.dot(vec, np.array(item["vector"]))), 0.9999)
 
+    def test_bert_stays_float32(self):
+        # A float64 scalar anywhere in the forward pass silently promotes the network to float64
+        # (NumPy 2 casting rules) and makes it about 3x slower.
+        hidden, _, attentions = bert.model().forward([[101, 3194, 2003, 2980, 102]], return_attentions=True)
+        self.assertEqual(hidden.dtype, np.float32)
+        self.assertEqual(attentions[0].dtype, np.float32)
+        self.assertEqual(bert.embed(["engine is hot", "a longer sentence about brake pads"]).dtype, np.float32)
+
+    def test_bounded_edit_distance_matches_full(self):
+        for a, b in [("radiater", "radiator"), ("tyer", "tyre"), ("kitten", "sitting"), ("vibraton", "vibration"),
+                     ("abc", "abcdef"), ("engin", "engine"), ("leking", "leaking"), ("", "ab")]:
+            for limit in (1, 2):
+                self.assertEqual(edit_distance(a, b, limit), min(edit_distance(a, b), limit + 1), (a, b, limit))
+
     def test_wsd(self):
         hot = detect_ambiguity("It is very hot outside today")[0]
         self.assertEqual(hot["resolved"], "ambient weather (not a fault)")

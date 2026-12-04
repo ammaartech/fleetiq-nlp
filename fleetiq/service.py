@@ -26,7 +26,7 @@ from .taxonomy import FAULTS
 from .text_utils import stem, tokenize
 from .vectors import record_vectors, word_vectors
 
-__all__ = ["analyze", "search", "ask", "stats", "records", "lab"]
+__all__ = ["analyze", "analyze_batch", "search", "ask", "stats", "records", "lab"]
 
 SIMILAR_INCIDENTS = 4
 BERT_DECISION_THRESHOLD = 0.40   # nearest labelled record must be at least this similar
@@ -57,9 +57,19 @@ def _final_decision(text: str, vector: np.ndarray, rules: dict, models: dict, am
 def analyze(text: str) -> dict:
     """Run the full NLP pipeline on one piece of text."""
     spelling = correct_text(text)
-    working = spelling["corrected"]
+    return _analyze_corrected(text, spelling, bert.embed([spelling["corrected"]])[0])
 
-    vector = bert.embed([working])[0]
+
+def analyze_batch(texts: list[str]) -> list[dict]:
+    """analyze() for many texts, with every sentence embedding computed in one batched
+    transformer pass (length-bucketed) instead of one pass per text."""
+    spellings = [correct_text(t) for t in texts]
+    vectors = bert.embed([s["corrected"] for s in spellings])
+    return [_analyze_corrected(t, s, v) for t, s, v in zip(texts, spellings, vectors)]
+
+
+def _analyze_corrected(text: str, spelling: dict, vector: np.ndarray) -> dict:
+    working = spelling["corrected"]
     classification = classify(working)
     rules = classification["primary"]
     ambiguity = detect_ambiguity(working, vector)

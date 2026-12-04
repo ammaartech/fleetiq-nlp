@@ -26,7 +26,7 @@ class Route:
 def _analyze(params: dict) -> dict:
     """POST {"text": "..."} for one record, or {"texts": ["...", ...]} for a batch."""
     if "texts" in params:
-        return {"results": [service.analyze(t) for t in require_text_list(params["texts"], "texts")]}
+        return {"results": service.analyze_batch(require_text_list(params["texts"], "texts"))}
     return service.analyze(require_text(params.get("text"), "text"))
 
 

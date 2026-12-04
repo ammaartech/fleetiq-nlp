@@ -13,7 +13,7 @@ import re
 
 import numpy as np
 
-from . import bert
+from .vectors import text_vectors
 
 DAMPING, ITERATIONS = 0.85, 50
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -28,7 +28,7 @@ def textrank(sentences: list[str], top_k: int = 3) -> dict:
         return {"summary": [], "scores": []}
     if len(sentences) <= top_k:
         return {"summary": sentences, "scores": [1.0] * len(sentences)}
-    vectors = bert.embed(sentences)
+    vectors = text_vectors(sentences)
     sim = np.clip(vectors @ vectors.T, 0.0, None)
     np.fill_diagonal(sim, 0.0)
     row_sums = sim.sum(1, keepdims=True)

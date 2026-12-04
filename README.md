@@ -77,6 +77,29 @@ these live.
 The final decision uses BERT kNN when the nearest labelled record has cosine similarity ≥ 0.40, and the rules
 otherwise. A word-sense check runs first, so "it is very hot outside" is not reported as overheating.
 
+### Performance
+Measured at the route layer (validation + NLP, no network) with `python3 scripts/benchmark.py`, before and
+after the optimisation pass, on the same machine (Apple M1 Pro, Python 3.9, NumPy 2.0). Outputs are unchanged:
+all fault decisions, severities and evaluation scores match on every record; sentence vectors differ by < 2e-7.
+
+| Endpoint | Before | After | Speed-up |
+|---|---|---|---|
+| `analyze`, one text (warm p50) | 23.1 ms | 5.8 ms | 4.0x |
+| `analyze`, batch of 50 (warm p50) | 1,585 ms | 280 ms | 5.7x |
+| `search` (warm p50) | 14.9 ms | 3.3 ms | 4.5x |
+| `ask` (warm p50) | 114 ms | 0.4 ms | 285x |
+| Lab: BERT neighbours (warm p50) | 121 ms | 3.0 ms | 40x |
+| `analyze` cold start (new serverless instance) | 179 ms | 150 ms | 1.2x |
+| BERT encoding throughput | 101 sent/s | 302 sent/s | 3.0x |
+| Peak memory (batch + ask + lab) | ~312 MB | ~202 MB | −35% |
+
+What changed: the transformer ran in float64 because one `np.float64` scalar in GELU promoted every layer
+(fixed, kept float32); linear-layer weights are stored pre-transposed so each matmul is a plain BLAS GEMM, and
+Q/K/V are one fused GEMM; batches are grouped by length to reduce padding; batch requests make one batched
+transformer pass; Viterbi is vectorised over tags with precomputed log-probabilities; spelling correction uses a
+banded edit distance; `ask` and the Lab reuse precomputed embeddings instead of re-encoding fixed text; the
+spelling checker loads only the vocabulary, not the 43 MB weight file.
+
 ## How the code is organised
 Each file in `api/` is a thin Vercel entry point that points to a route in `fleetiq/routes.py`. Main modules:
 

@@ -19,6 +19,8 @@ import re
 from collections import Counter, defaultdict
 from functools import lru_cache
 
+import numpy as np
+
 TOKEN_PATTERN = re.compile(
     r"\b[A-Za-z]{2}[- ]?\d{1,2}[- ]?[A-Za-z]{1,3}[- ]?\d{4}\b"   # vehicle registration as one token
     r"|\d+(?:\.\d+)?°?[A-Za-z]*"                                  # numbers with optional unit: 11.2V, 104°C
@@ -167,6 +169,20 @@ class HmmTagger:
                 prev = tag
             self.transitions[prev]["</s>"] += 1
         self.vocab = {w for counts in self.emissions.values() for w in counts}
+        # Log transition probabilities precomputed once: rows = previous tag (TAGS then <s>),
+        # columns = next tag (TAGS then </s>). Viterbi then needs no per-step probability lookups.
+        self.log_trans = np.array([[math.log(self.p_transition(prev, tag)) for tag in (*TAGS, "</s>")]
+                                   for prev in (*TAGS, "<s>")])
+        self._log_emit_cache: dict[str, np.ndarray] = {}
+
+    def log_emissions(self, word: str) -> np.ndarray:
+        """log P(word | tag) for every tag, memoised per word form."""
+        vector = self._log_emit_cache.get(word)
+        if vector is None:
+            vector = np.array([math.log(self.p_emission(t, word)) for t in TAGS])
+            if len(self._log_emit_cache) < 50_000:
+                self._log_emit_cache[word] = vector
+        return vector
 
     def p_transition(self, prev: str, tag: str) -> float:
         counts = self.transitions[prev]
@@ -192,22 +208,23 @@ class HmmTagger:
         return 0.1 * (0.6 if tag == _suffix_rule(word) else 0.4 / len(TAGS))
 
     def tag(self, tokens: list[str]) -> list[str]:
-        """Viterbi decoding in log space."""
+        """Viterbi decoding in log space, vectorised over tags: each step is one [15 x 15] max."""
         if not tokens:
             return []
-        best = [{t: (math.log(self.p_transition("<s>", t)) + math.log(self.p_emission(t, tokens[0])), None) for t in TAGS}]
-        for i in range(1, len(tokens)):
-            column = {}
-            for t in TAGS:
-                emit = math.log(self.p_emission(t, tokens[i]))
-                prev, score = max(((p, best[-1][p][0] + math.log(self.p_transition(p, t))) for p in TAGS), key=lambda x: x[1])
-                column[t] = (score + emit, prev)
-            best.append(column)
-        last = max(TAGS, key=lambda t: best[-1][t][0] + math.log(self.p_transition(t, "</s>")))
+        n_tags = len(TAGS)
+        trans = self.log_trans[:n_tags, :n_tags]
+        score = self.log_trans[n_tags, :n_tags] + self.log_emissions(tokens[0])
+        back = []
+        for word in tokens[1:]:
+            candidates = score[:, None] + trans          # [previous tag, current tag]
+            best_prev = candidates.argmax(axis=0)        # first maximum, as in the scalar version
+            back.append(best_prev)
+            score = candidates[best_prev, np.arange(n_tags)] + self.log_emissions(word)
+        last = int((score + self.log_trans[:n_tags, n_tags]).argmax())
         path = [last]
-        for i in range(len(tokens) - 1, 0, -1):
-            path.append(best[i][path[-1]][1])
-        return path[::-1]
+        for best_prev in reversed(back):
+            path.append(int(best_prev[path[-1]]))
+        return [TAGS[i] for i in reversed(path)]
 
 
 @lru_cache(maxsize=1)
@@ -250,8 +267,8 @@ def hmm_tag(tokens: list[str]) -> list[str]:
 
 
 # --- 3. Hybrid tagger ------------------------------------------------------------------------
-def hybrid_tag(tokens: list[str]) -> list[str]:
-    tags = hmm_tag(tokens)
+def hybrid_tag(tokens: list[str], hmm_tags: list[str] | None = None) -> list[str]:
+    tags = list(hmm_tags) if hmm_tags is not None else hmm_tag(tokens)
     for i, word in enumerate(tokens):
         w = word.lower()
         sure = (_shape_tag(word) or LEXICON.get(w) or ("VERB" if w in IRREGULAR_VERBS else None)
@@ -266,7 +283,8 @@ def hybrid_tag(tokens: list[str]) -> list[str]:
 
 def tag_all(text: str) -> dict:
     tokens = tokenize(text)
-    rule, stochastic, hybrid = rule_based_tag(tokens), hmm_tag(tokens), hybrid_tag(tokens)
+    rule, stochastic = rule_based_tag(tokens), hmm_tag(tokens)
+    hybrid = hybrid_tag(tokens, stochastic)
     unknown = [t for t in tokens if t.lower() not in hmm().vocab and not _shape_tag(t)]
     return {"tokens": tokens, "rule": rule, "hmm": stochastic, "hybrid": hybrid,
             "agreement": round(sum(a == b == c for a, b, c in zip(rule, stochastic, hybrid)) / max(len(tokens), 1), 2),

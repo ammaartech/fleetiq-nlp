@@ -52,6 +52,28 @@ def record_vectors() -> np.ndarray:
     return bert.embed([r["text"] for r in RECORDS])
 
 
+@lru_cache(maxsize=1)
+def _record_index() -> dict[str, int]:
+    index: dict[str, int] = {}
+    for i, r in enumerate(RECORDS):
+        index.setdefault(r["text"], i)
+    return index
+
+
+def text_vectors(texts: list[str]) -> np.ndarray:
+    """Embeddings for a list of texts, reusing the stored vector of any text that is a record
+    (so summarising retrieved records costs no transformer passes); only new text is encoded."""
+    index = _record_index()
+    out = np.empty((len(texts), bert.HIDDEN), dtype=np.float32)
+    missing = [i for i, t in enumerate(texts) if t not in index]
+    known = [i for i in range(len(texts)) if texts[i] in index]
+    if known:
+        out[known] = record_vectors()[[index[texts[i]] for i in known]]
+    if missing:
+        out[missing] = bert.embed([texts[i] for i in missing])
+    return out
+
+
 def save_record_vectors() -> None:
     np.save(STORE_PATH, bert.embed([r["text"] for r in RECORDS]).astype(np.float32))
     with open(HASH_PATH, "w", encoding="utf-8") as f:

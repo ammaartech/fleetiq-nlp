@@ -123,17 +123,41 @@ def _layer_norm(x, gamma, beta):
     return (x - mean) / np.sqrt(var + LN_EPS) * gamma + beta
 
 
-def _erf(x):
-    # Abramowitz & Stegun 7.1.26 (max abs error 1.5e-7), since NumPy has no erf.
-    sign = np.sign(x)
-    x = np.abs(x)
-    t = 1.0 / (1.0 + 0.3275911 * x)
-    y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * np.exp(-x * x)
-    return sign * y
+_INV_SQRT2 = 0.7071067811865476
 
 
 def _gelu(x):
-    return 0.5 * x * (1.0 + _erf(x / np.sqrt(2.0)))
+    """GELU(x) = 0.5 x (1 + erf(x / sqrt 2)), computed in place on the [B, T, 1536] FFN activations.
+
+    erf uses Abramowitz & Stegun 7.1.26 (max abs error 1.5e-7), since NumPy has no erf.
+    Constants are Python floats so float32 stays float32: an np.float64 scalar such as
+    np.sqrt(2.0) would promote the whole network to float64 under NumPy 2's casting rules.
+    """
+    z = x * _INV_SQRT2
+    sign = np.sign(z)
+    np.abs(z, out=z)
+    t = 0.3275911 * z
+    t += 1.0
+    np.reciprocal(t, out=t)
+    poly = 1.061405429 * t
+    poly -= 1.453152027
+    poly *= t
+    poly += 1.421413741
+    poly *= t
+    poly -= 0.284496736
+    poly *= t
+    poly += 0.254829592
+    poly *= t
+    np.square(z, out=z)
+    np.negative(z, out=z)
+    np.exp(z, out=z)
+    poly *= z                     # poly = 1 - erf(|x| / sqrt 2)
+    np.subtract(1.0, poly, out=poly)
+    poly *= sign                  # erf(x / sqrt 2)
+    poly += 1.0
+    poly *= x
+    poly *= 0.5
+    return poly
 
 
 def _softmax(x, axis=-1):
@@ -145,11 +169,29 @@ def _softmax(x, axis=-1):
 class MiniLM:
     def __init__(self, model_dir: str = MODEL_DIR):
         raw = np.load(os.path.join(model_dir, "weights.npz"))
-        self.w = {k: raw[k].astype(np.float32) for k in raw.files}
-        self.tokenizer = WordPieceTokenizer(os.path.join(model_dir, "vocab.txt"))
+        self.w = {}
+        for k in raw.files:
+            value = raw[k]
+            if k == "emb.word_emb.weight":
+                # 30,522 x 384 table (half the model): keep it float16 and convert only the rows a
+                # request looks up. float16 -> float32 is exact, so results are unchanged.
+                self.w[k] = value
+            elif k.endswith(".weight") and value.ndim == 2 and not k.startswith("emb."):
+                # Linear layers: store W^T once, contiguous, so x @ W^T is a plain BLAS GEMM
+                # instead of a strided matmul (about 6x faster on small batches).
+                self.w[k] = np.ascontiguousarray(value.T, dtype=np.float32)
+            else:
+                self.w[k] = value.astype(np.float32)
+        for layer in range(LAYERS):
+            # Fuse the query, key and value projections into one [384, 1152] matrix: one GEMM, not three.
+            p = f"L{layer}.att"
+            self.w[f"{p}.qkv.weight"] = np.ascontiguousarray(
+                np.concatenate([self.w.pop(f"{p}.{n}.weight") for n in ("query", "key", "value")], axis=1))
+            self.w[f"{p}.qkv.bias"] = np.concatenate([self.w.pop(f"{p}.{n}.bias") for n in ("query", "key", "value")])
+        self.tokenizer = tokenizer() if model_dir == MODEL_DIR else WordPieceTokenizer(os.path.join(model_dir, "vocab.txt"))
 
     def _linear(self, x, name):
-        return x @ self.w[f"{name}.weight"].T + self.w[f"{name}.bias"]
+        return x @ self.w[f"{name}.weight"] + self.w[f"{name}.bias"]
 
     def forward(self, batch_ids: list[list[int]], return_attentions: bool = False):
         """Run the encoder. Returns (hidden states [B, T, 384], mask [B, T], attentions per layer)."""
@@ -161,7 +203,7 @@ class MiniLM:
             mask[i, : len(seq)] = 1.0
 
         w = self.w
-        x = w["emb.word_emb.weight"][ids] + w["emb.position_emb.weight"][:length] \
+        x = w["emb.word_emb.weight"][ids].astype(np.float32) + w["emb.position_emb.weight"][:length] \
             + w["emb.token_type_emb.weight"][0]
         x = _layer_norm(x, w["emb.LayerNorm.weight"], w["emb.LayerNorm.bias"])
         attention_bias = (1.0 - mask)[:, None, None, :] * -1e9  # padding positions get no attention
@@ -170,10 +212,12 @@ class MiniLM:
         def heads(t):  # [B, T, 384] -> [B, 12, T, 32]
             return t.reshape(batch, length, HEADS, HEAD_DIM).transpose(0, 2, 1, 3)
 
+        scale = 1.0 / HEAD_DIM ** 0.5
         for layer in range(LAYERS):
             p = f"L{layer}"
-            q, k, v = (heads(self._linear(x, f"{p}.att.{n}")) for n in ("query", "key", "value"))
-            probs = _softmax(q @ k.transpose(0, 1, 3, 2) / np.sqrt(HEAD_DIM) + attention_bias)
+            q, k, v = np.split(self._linear(x, f"{p}.att.qkv"), 3, axis=-1)
+            q, k, v = heads(q * scale), heads(k), heads(v)
+            probs = _softmax(q @ k.transpose(0, 1, 3, 2) + attention_bias)
             if return_attentions:
                 attentions.append(probs)
             context = (probs @ v).transpose(0, 2, 1, 3).reshape(batch, length, HIDDEN)
@@ -185,13 +229,18 @@ class MiniLM:
 
     def embed(self, texts: list[str]) -> np.ndarray:
         """Sentence embeddings: mean-pooled, L2-normalised vectors of shape [N, 384]."""
-        vectors = []
-        for start in range(0, len(texts), BATCH_SIZE):
-            chunk = [self.tokenizer.encode(t)[0] for t in texts[start: start + BATCH_SIZE]]
-            hidden, mask, _ = self.forward(chunk)
+        if not texts:
+            return np.zeros((0, HIDDEN), dtype=np.float32)
+        encoded = [self.tokenizer.encode(t)[0] for t in texts]
+        # Batch texts of similar length together so little compute is spent on padding.
+        order = sorted(range(len(encoded)), key=lambda i: len(encoded[i]))
+        out = np.empty((len(texts), HIDDEN), dtype=np.float32)
+        for start in range(0, len(order), BATCH_SIZE):
+            idx = order[start: start + BATCH_SIZE]
+            hidden, mask, _ = self.forward([encoded[i] for i in idx])
             pooled = (hidden * mask[..., None]).sum(1) / np.clip(mask.sum(1, keepdims=True), 1e-9, None)
-            vectors.append(pooled / np.clip(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12, None))
-        return np.vstack(vectors) if vectors else np.zeros((0, HIDDEN), dtype=np.float32)
+            out[idx] = pooled / np.clip(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12, None)
+        return out
 
     def contextual(self, text: str) -> dict:
         """Token-level contextual vectors plus the attention maps, for one sentence."""
@@ -199,6 +248,12 @@ class MiniLM:
         hidden, _, attentions = self.forward([ids], return_attentions=True)
         return {"tokens": tokens, "word_index": word_index, "hidden": hidden[0],
                 "attentions": [a[0] for a in attentions]}
+
+
+@lru_cache(maxsize=1)
+def tokenizer() -> WordPieceTokenizer:
+    """The WordPiece vocabulary alone (fast to load: no 43 MB weight file). Shared with model()."""
+    return WordPieceTokenizer(os.path.join(MODEL_DIR, "vocab.txt"))
 
 
 @lru_cache(maxsize=1)

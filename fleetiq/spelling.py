@@ -16,15 +16,22 @@ import re
 from collections import Counter
 from functools import lru_cache
 
-from .bert import model as bert_model
+from .bert import tokenizer as bert_tokenizer
 from .data import MANUALS, RECORDS
 from .taxonomy import COMPONENTS, FAULTS, REPAIR_ACTIONS
 
 _WORD = re.compile(r"[A-Za-z]+")
 
 
-def edit_distance(a: str, b: str) -> int:
-    """Minimum edit distance by dynamic programming (optimal string alignment variant)."""
+def edit_distance(a: str, b: str, limit: int | None = None) -> int:
+    """Minimum edit distance by dynamic programming (optimal string alignment variant).
+
+    With `limit` (a spelling-correction search only cares about distances <= limit), only the
+    diagonal band |i - j| <= limit is filled (cells outside it are at least |i - j| > limit),
+    and the search stops once a whole row exceeds the limit. Returns limit + 1 for "too far".
+    """
+    if limit is not None:
+        return _bounded_edit_distance(a, b, limit)
     rows, cols = len(a) + 1, len(b) + 1
     d = [[0] * cols for _ in range(rows)]
     for i in range(rows):
@@ -40,6 +47,32 @@ def edit_distance(a: str, b: str) -> int:
             if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
                 d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)  # transposition
     return d[-1][-1]
+
+
+def _bounded_edit_distance(a: str, b: str, limit: int) -> int:
+    n, m = len(a), len(b)
+    too_far = limit + 1
+    if abs(n - m) > limit:
+        return too_far
+    d = [[too_far] * (m + 1) for _ in range(n + 1)]
+    for j in range(min(m, limit) + 1):
+        d[0][j] = j
+    for i in range(1, n + 1):
+        row, up = d[i], d[i - 1]
+        if i <= limit:
+            row[0] = i
+        best = row[0]
+        for j in range(max(1, i - limit), min(m, i + limit) + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            v = min(up[j] + 1, row[j - 1] + 1, up[j - 1] + cost)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                v = min(v, d[i - 2][j - 2] + 1)
+            row[j] = v if v < too_far else too_far
+            if v < best:
+                best = v
+        if best > limit:
+            return too_far
+    return min(d[n][m], too_far)
 
 
 @lru_cache(maxsize=1)
@@ -62,7 +95,17 @@ def _domain_vocabulary() -> Counter:
 
 @lru_cache(maxsize=1)
 def _english_words() -> frozenset:
-    return frozenset(t for t in bert_model().tokenizer.vocab if t.isalpha())
+    return frozenset(t for t in bert_tokenizer().vocab if t.isalpha())
+
+
+@lru_cache(maxsize=1)
+def _english_by_initial() -> dict[str, tuple[str, ...]]:
+    """General-English correction candidates (3+ letters), grouped by first letter, built once."""
+    groups: dict[str, list[str]] = {}
+    for w in _english_words():
+        if len(w) >= 3:
+            groups.setdefault(w[0], []).append(w)
+    return {k: tuple(v) for k, v in groups.items()}
 
 
 def _max_distance(word: str) -> int:
@@ -79,11 +122,11 @@ def correct_word(word: str) -> str | None:
     best_key, best_word = None, None
     # Domain words may be up to 2 edits away; general English words (same first letter) only 1.
     candidates = [(w, f, 0, limit) for w, f in vocab.items()]
-    candidates += [(w, 0, 1, 1) for w in _english_words() if w[:1] == lower[:1] and len(w) >= 3]
+    candidates += [(w, 0, 1, 1) for w in _english_by_initial().get(lower[0], ())]
     for candidate, freq, is_general, max_dist in candidates:
         if abs(len(candidate) - len(lower)) > max_dist or len(candidate) < 3:
             continue
-        dist = edit_distance(lower, candidate)
+        dist = edit_distance(lower, candidate, limit=max_dist)
         key = (dist, is_general, -freq)   # fewest edits, then domain words, then most frequent
         if dist <= max_dist and (best_key is None or key < best_key):
             best_key, best_word = key, candidate

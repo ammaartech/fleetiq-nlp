@@ -8,7 +8,7 @@ import unittest
 
 from fleetiq.entities import extract_entities, first_value
 from fleetiq.http_utils import JsonApiHandler
-from fleetiq.service import analyze, ask, search, stats
+from fleetiq.service import analyze, analyze_batch, ask, search, stats
 
 
 class FaultNormalisationTests(unittest.TestCase):
@@ -25,6 +25,14 @@ class FaultNormalisationTests(unittest.TestCase):
     def test_context_shows_no_fault(self):
         self.assertEqual(analyze("It is very hot outside today")["canonicalFault"], "No fault detected")
         self.assertEqual(analyze("Vehicle stopped at toll plaza")["canonicalFault"], "No fault detected")
+
+    def test_batch_matches_single(self):
+        texts = ["Motor is getting heated.", "Brakes are not working, pedal spongy", "It is very hot outside today"]
+        batch = analyze_batch(texts)
+        for text, result in zip(texts, batch):
+            single = analyze(text)
+            self.assertEqual(result["canonicalFault"], single["canonicalFault"])
+            self.assertEqual(result["severity"], single["severity"])
 
     def test_brake_failure_is_critical(self):
         self.assertEqual(analyze("Brakes are not working, pedal spongy")["severity"]["label"], "Critical")

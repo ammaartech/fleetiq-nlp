@@ -36,12 +36,11 @@ def _compatible(kind: str, noun: str) -> bool:
 
 
 def resolve(text: str) -> list[dict]:
-    model = bert.model()
-    words = model.tokenizer.basic_tokenize(text)
+    words = bert.tokenizer().basic_tokenize(text)
     if not any(w in PRONOUNS for w in words):
         return []
     tags = hybrid_tag(words)
-    ctx = model.contextual(text)
+    ctx = bert.model().contextual(text)
     # average the word-piece vectors of each word
     word_vectors = {}
     for w_idx in set(i for i in ctx["word_index"] if i >= 0):

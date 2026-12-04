@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 
 from . import bert
@@ -77,11 +79,17 @@ def embedding_map() -> dict:
             "explainedVariance": round(explained, 3)}
 
 
-def bert_neighbours(word: str, k: int = 8) -> list[dict]:
+@lru_cache(maxsize=1)
+def _neighbour_vocabulary() -> tuple[list[str], np.ndarray]:
+    """The fixed comparison vocabulary and its embeddings, computed once per process."""
     vocabulary = sorted({w for words in DOMAIN_TERMS.values() for w in words}
                         | {"heated", "hot", "leak", "leakage", "starting", "light", "noise", "burst", "slipping", "smell",
                            "breakdown", "stopped", "crash", "late", "delay", "engine", "motor", "temperature", "pressure"})
-    vectors = bert.embed([word] + vocabulary)
-    sims = vectors[1:] @ vectors[0]
+    return vocabulary, bert.embed(vocabulary)
+
+
+def bert_neighbours(word: str, k: int = 8) -> list[dict]:
+    vocabulary, vocab_vectors = _neighbour_vocabulary()
+    sims = vocab_vectors @ bert.embed([word])[0]
     order = np.argsort(-sims)
     return [{"word": vocabulary[i], "similarity": round(float(sims[i]), 3)} for i in order if vocabulary[i] != word.lower()][:k]
