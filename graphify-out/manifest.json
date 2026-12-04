@@ -1,0 +1,380 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1796396615.7710917,
+    "seen": 1796396641.806806,
+    "ast_hash": "0a0ef578e59e2bb38c69f1dcb49a0e1a",
+    "semantic_hash": ""
+  },
+  "api/analyze.py": {
+    "mtime": 1796363069.4873352,
+    "seen": 1796396641.8068101,
+    "ast_hash": "247b0a8685b18374fb09efe75427c371",
+    "semantic_hash": ""
+  },
+  "api/ask.py": {
+    "mtime": 1796363069.492741,
+    "seen": 1796396641.806814,
+    "ast_hash": "231f4d4daf3037b7a7d618500cb07729",
+    "semantic_hash": ""
+  },
+  "api/lab.py": {
+    "mtime": 1796366107.5540094,
+    "seen": 1796396641.806815,
+    "ast_hash": "e162a8c4e2b35661c67cefbab59bbb3d",
+    "semantic_hash": ""
+  },
+  "api/records.py": {
+    "mtime": 1796363661.8969936,
+    "seen": 1796396641.806816,
+    "ast_hash": "a7c41d511252b2bc571931bf71f61810",
+    "semantic_hash": ""
+  },
+  "api/search.py": {
+    "mtime": 1796363069.4902241,
+    "seen": 1796396641.806817,
+    "ast_hash": "274d67fec6f013ac0b77332830258575",
+    "semantic_hash": ""
+  },
+  "api/stats.py": {
+    "mtime": 1796363069.4953856,
+    "seen": 1796396641.806818,
+    "ast_hash": "1667c347f62670d6bcc67ff831c22826",
+    "semantic_hash": ""
+  },
+  "dev_server.py": {
+    "mtime": 1796363069.4982138,
+    "seen": 1796396641.806819,
+    "ast_hash": "56551becf6020a2795aaedfa1023371b",
+    "semantic_hash": ""
+  },
+  "fleetiq/__init__.py": {
+    "mtime": 1796362960.6913269,
+    "seen": 1796396641.8068202,
+    "ast_hash": "99e79b3a61b6ef52cdc3d0f6070d9ea9",
+    "semantic_hash": ""
+  },
+  "fleetiq/ambiguity.py": {
+    "mtime": 1796365870.6069784,
+    "seen": 1796396641.806821,
+    "ast_hash": "2dba5ce9d8a9249ca40e924ac50e9401",
+    "semantic_hash": ""
+  },
+  "fleetiq/analytics.py": {
+    "mtime": 1796363660.7980974,
+    "seen": 1796396641.8068218,
+    "ast_hash": "985058c12d22307f84b4cb60cbb91ad7",
+    "semantic_hash": ""
+  },
+  "fleetiq/bert.py": {
+    "mtime": 1796397496.241749,
+    "seen": 1796397512.746835,
+    "ast_hash": "abb88c872c40c241b1f377385a1a0961",
+    "semantic_hash": ""
+  },
+  "fleetiq/classifier.py": {
+    "mtime": 1796362960.7949593,
+    "seen": 1796396641.806824,
+    "ast_hash": "e0099c0a2c3484da8ba198c4cdfef344",
+    "semantic_hash": ""
+  },
+  "fleetiq/coreference.py": {
+    "mtime": 1796397042.2297087,
+    "seen": 1796397512.746837,
+    "ast_hash": "08debc0f433a25539f5c07677da5a66e",
+    "semantic_hash": ""
+  },
+  "fleetiq/data.py": {
+    "mtime": 1796364824.9472513,
+    "seen": 1796396641.8068259,
+    "ast_hash": "29adf6fbb6c51b1b730fc634e2681dc6",
+    "semantic_hash": ""
+  },
+  "fleetiq/entities.py": {
+    "mtime": 1796362960.8114092,
+    "seen": 1796396641.806827,
+    "ast_hash": "78213d78bad7a7b15c1cb6fefc550497",
+    "semantic_hash": ""
+  },
+  "fleetiq/fsa.py": {
+    "mtime": 1796364859.8804336,
+    "seen": 1796396641.806827,
+    "ast_hash": "f2a972fb25965a4ba86c954483626da9",
+    "semantic_hash": ""
+  },
+  "fleetiq/http_utils.py": {
+    "mtime": 1796363069.4486911,
+    "seen": 1796396641.806828,
+    "ast_hash": "fbb2df6276714a0ca1f13977246acbaf",
+    "semantic_hash": ""
+  },
+  "fleetiq/language_model.py": {
+    "mtime": 1796366599.5327091,
+    "seen": 1796396641.806829,
+    "ast_hash": "adf0c15338f827eee5898c107dc2c972",
+    "semantic_hash": ""
+  },
+  "fleetiq/ml_classifiers.py": {
+    "mtime": 1796365914.9211748,
+    "seen": 1796396641.8068302,
+    "ast_hash": "d71bfcc7449a3cc42c616adf1f2fd65c",
+    "semantic_hash": ""
+  },
+  "fleetiq/morphology.py": {
+    "mtime": 1796366599.5323591,
+    "seen": 1796396641.8068311,
+    "ast_hash": "4e31afe124ed70df98aa4a3e644f3c62",
+    "semantic_hash": ""
+  },
+  "fleetiq/parsing.py": {
+    "mtime": 1796366599.5325215,
+    "seen": 1796396641.806832,
+    "ast_hash": "f02dae654567139ba71beb54d2b56920",
+    "semantic_hash": ""
+  },
+  "fleetiq/pos_tagger.py": {
+    "mtime": 1796397097.3784738,
+    "seen": 1796397512.746846,
+    "ast_hash": "3905a3a6ccc3247d7b49afa7e2dc0459",
+    "semantic_hash": ""
+  },
+  "fleetiq/qa.py": {
+    "mtime": 1796366822.5579824,
+    "seen": 1796396641.806834,
+    "ast_hash": "8398a40ee74fba2288411de7dc4e90b1",
+    "semantic_hash": ""
+  },
+  "fleetiq/retrieval.py": {
+    "mtime": 1796365990.5355542,
+    "seen": 1796396641.806835,
+    "ast_hash": "8faf2754a6574b8ddc22a9fb8ce5594b",
+    "semantic_hash": ""
+  },
+  "fleetiq/routes.py": {
+    "mtime": 1796397173.1831858,
+    "seen": 1796397512.746849,
+    "ast_hash": "9236da7a3a61b78420970e395892613a",
+    "semantic_hash": ""
+  },
+  "fleetiq/search.py": {
+    "mtime": 1796363660.76547,
+    "seen": 1796396641.806836,
+    "ast_hash": "037bfdadd27fd5761631632265407f1d",
+    "semantic_hash": ""
+  },
+  "fleetiq/service.py": {
+    "mtime": 1796397173.18286,
+    "seen": 1796397512.746851,
+    "ast_hash": "341dba78913e5c9e22cdadfdb6bea291",
+    "semantic_hash": ""
+  },
+  "fleetiq/spelling.py": {
+    "mtime": 1796397142.7455158,
+    "seen": 1796397512.7468522,
+    "ast_hash": "ffdce516288981cdb7a620884e58d8e3",
+    "semantic_hash": ""
+  },
+  "fleetiq/summarize.py": {
+    "mtime": 1796397173.1824157,
+    "seen": 1796397512.746853,
+    "ast_hash": "2a5c5d90e20012016780617001eeb2ac",
+    "semantic_hash": ""
+  },
+  "fleetiq/taxonomy.py": {
+    "mtime": 1796364810.9507666,
+    "seen": 1796396641.8068402,
+    "ast_hash": "b72b6e5a0b4fe602039f9badeab21fb7",
+    "semantic_hash": ""
+  },
+  "fleetiq/text_utils.py": {
+    "mtime": 1796362960.765338,
+    "seen": 1796396641.8068411,
+    "ast_hash": "c3071734290c4d14bf298c0c00394c2f",
+    "semantic_hash": ""
+  },
+  "fleetiq/topics.py": {
+    "mtime": 1796365990.6915836,
+    "seen": 1796396641.806842,
+    "ast_hash": "2b7a641bed01eafdf28f73204015d2f0",
+    "semantic_hash": ""
+  },
+  "fleetiq/transformer_lab.py": {
+    "mtime": 1796397173.1826832,
+    "seen": 1796397512.746857,
+    "ast_hash": "04e0b95a3290fd3148e0c231033b399f",
+    "semantic_hash": ""
+  },
+  "fleetiq/validation.py": {
+    "mtime": 1796366107.5485234,
+    "seen": 1796396641.8068428,
+    "ast_hash": "25d41355800709d87f58298c8d52b9f8",
+    "semantic_hash": ""
+  },
+  "fleetiq/vectors.py": {
+    "mtime": 1796397173.1821046,
+    "seen": 1796397512.746859,
+    "ast_hash": "ec34446af7adc3b293bee3843da0e6ec",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1796363677.0368738,
+    "seen": 1796396641.806845,
+    "ast_hash": "197c58693d98c2b02f36711a2dd38562",
+    "semantic_hash": ""
+  },
+  "scripts/build_embeddings.py": {
+    "mtime": 1796365914.95763,
+    "seen": 1796396641.806846,
+    "ast_hash": "8b57c965857c3a8d80a0dcc0b093fa3b",
+    "semantic_hash": ""
+  },
+  "src/App.jsx": {
+    "mtime": 1796366476.2232025,
+    "seen": 1796396641.8068469,
+    "ast_hash": "28654328177f9b92475e3479236e67b0",
+    "semantic_hash": ""
+  },
+  "src/api.js": {
+    "mtime": 1796366220.3055627,
+    "seen": 1796396641.8068469,
+    "ast_hash": "ea7c170d8866b62958833652feeab53a",
+    "semantic_hash": ""
+  },
+  "src/components/charts.jsx": {
+    "mtime": 1796366841.522207,
+    "seen": 1796396641.806848,
+    "ast_hash": "4da12e454faa5ff23260d1ba488edc93",
+    "semantic_hash": ""
+  },
+  "src/components/ui.jsx": {
+    "mtime": 1796366220.3252916,
+    "seen": 1796396641.806849,
+    "ast_hash": "054d80e2d86a37765eaa97a4c56212f1",
+    "semantic_hash": ""
+  },
+  "src/main.jsx": {
+    "mtime": 1796366476.2553616,
+    "seen": 1796396641.80685,
+    "ast_hash": "f8cd9d6cd234bae98df28047ba0147d1",
+    "semantic_hash": ""
+  },
+  "src/pages/Analyze.jsx": {
+    "mtime": 1796366599.5328672,
+    "seen": 1796396641.8068511,
+    "ast_hash": "e9967d24ebb125f09f5b16ebab915af4",
+    "semantic_hash": ""
+  },
+  "src/pages/Ask.jsx": {
+    "mtime": 1796366359.1169295,
+    "seen": 1796396641.806852,
+    "ast_hash": "0518494bd1aab4f5f0824834534e675c",
+    "semantic_hash": ""
+  },
+  "src/pages/Lab.jsx": {
+    "mtime": 1796366359.164416,
+    "seen": 1796396641.806853,
+    "ast_hash": "ef90d8234913f513eca8685d3eae601b",
+    "semantic_hash": ""
+  },
+  "src/pages/Overview.jsx": {
+    "mtime": 1796366552.1699243,
+    "seen": 1796396641.806853,
+    "ast_hash": "47573ae292272b2a2a6a92e48b7a7385",
+    "semantic_hash": ""
+  },
+  "src/pages/Records.jsx": {
+    "mtime": 1796366359.1337552,
+    "seen": 1796396641.8068538,
+    "ast_hash": "6fa62b84ce975db7860e2421f7d616d2",
+    "semantic_hash": ""
+  },
+  "src/pages/Search.jsx": {
+    "mtime": 1796366359.094139,
+    "seen": 1796396641.806855,
+    "ast_hash": "9aff19bccb7225b46bf522c7ddbcc304",
+    "semantic_hash": ""
+  },
+  "src/styles.css": {
+    "mtime": 1796366552.1702342,
+    "seen": 1796396641.806856,
+    "ast_hash": "f797390e8e59890d278608f5acf90c06",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/bert_reference.json": {
+    "mtime": 1796364980.4940717,
+    "seen": 1796396641.8068569,
+    "ast_hash": "edb5da1e7345714a570b55d13c1eff8d",
+    "semantic_hash": ""
+  },
+  "tests/test_fleetiq.py": {
+    "mtime": 1796397507.244304,
+    "seen": 1796397512.746876,
+    "ast_hash": "d9037fa8df4c8f681b31deb2c56256ba",
+    "semantic_hash": ""
+  },
+  "tests/test_nlp_modules.py": {
+    "mtime": 1796397507.2441015,
+    "seen": 1796397512.746877,
+    "ast_hash": "43fffd300feb2c00d0dbabb31b9eb0a2",
+    "semantic_hash": ""
+  },
+  "vercel.json": {
+    "mtime": 1796363095.4485257,
+    "seen": 1796396641.806859,
+    "ast_hash": "f10bfddb026ca05093f03575246decea",
+    "semantic_hash": ""
+  },
+  "vite.config.js": {
+    "mtime": 1796363095.4353285,
+    "seen": 1796396641.80686,
+    "ast_hash": "57e994eded05df29ca6179a91f5e88d6",
+    "semantic_hash": ""
+  },
+  ".claude/CLAUDE.md": {
+    "mtime": 1796396615.7765253,
+    "seen": 1796396641.8068612,
+    "ast_hash": "9b31786b637be3c13978bec4c2330752",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796396615.7708426,
+    "seen": 1796396641.806862,
+    "ast_hash": "dfe5fa7939121e96d61b54077cc9ab84",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796366906.518455,
+    "seen": 1796396641.806863,
+    "ast_hash": "82d516e1eba7bc965ff465d3e27e3cb1",
+    "semantic_hash": ""
+  },
+  "fleetiq/models/minilm/vocab.txt": {
+    "mtime": 1796364115.221078,
+    "seen": 1796396641.8068638,
+    "ast_hash": "64800d5d8528ce344256daf115d4965e",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1796362323.2697084,
+    "seen": 1796396641.8068638,
+    "ast_hash": "b98ca149ae7e4469796ee8f07ae03fe3",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1796366145.6485906,
+    "seen": 1796396641.806865,
+    "ast_hash": "d2851b75ea6d0c81aab88ba0fb637a2f",
+    "semantic_hash": ""
+  },
+  "scripts/benchmark.py": {
+    "mtime": 1796396892.5811915,
+    "seen": 1796397512.746861,
+    "ast_hash": "a27fbce762db0fb9a33f5597a186f079",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1796363677.0550241,
+    "seen": 1796396641.806866,
+    "ast_hash": "fc32fd197b64cf1d3c977a187830c3b2",
+    "semantic_hash": ""
+  }
+}

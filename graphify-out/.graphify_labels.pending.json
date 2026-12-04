@@ -1,0 +1,19 @@
+{
+  "0": "service.py",
+  "1": "App.jsx",
+  "2": "JsonApiHandler",
+  "3": "pos_tagger.py",
+  "4": "analytics.py",
+  "5": "benchmark.py",
+  "6": "language_model.py",
+  "7": "spelling.py",
+  "8": "package.json",
+  "9": "ApiSecurityTests",
+  "10": "embed",
+  "11": "TfidfKnn",
+  "12": "bert.py",
+  "13": "TfidfIndex",
+  "17": "vercel.json",
+  "20": "CLAUDE.md",
+  "21": ".claude/CLAUDE.md"
+}
