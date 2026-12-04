@@ -106,6 +106,29 @@ class ApiSecurityTests(unittest.TestCase):
     def test_rejects_too_many_batch_items(self):
         self.assertEqual(self.post("/api/analyze", {"texts": ["brake"] * 51}).status, 413)
 
+    def test_records_filter(self):
+        response = _FakeRequest("GET", "/api/records?severity=Critical")
+        self.assertEqual(response.status, 200)
+        self.assertTrue(all(r["severity"] == "Critical" for r in response.json["records"]))
+        self.assertEqual(_FakeRequest("GET", "/api/records?severity=Urgent").status, 400)
+
+    def test_lab_tools_and_validation(self):
+        self.assertEqual(self.post("/api/lab", {"tool": "fsa", "plate": "KA-01-AB-1234"}).status, 200)
+        self.assertEqual(self.post("/api/lab", {"tool": "attention", "text": "Coolant is boiling", "layer": 9}).status, 400)
+        self.assertEqual(self.post("/api/lab", {"tool": "generate", "temperature": 50}).status, 400)
+        self.assertEqual(self.post("/api/lab", {"tool": "rm -rf"}).status, 400)
+
+    def test_ask_context_is_validated(self):
+        ok = self.post("/api/ask", {"question": "What fixed them?", "context": {"city": "Chennai", "fault": "Engine Overheating"}})
+        self.assertEqual(ok.status, 200)
+        self.assertIn("city", ok.json["understood"]["inherited"])
+        self.assertEqual(self.post("/api/ask", {"question": "x", "context": {"city": "Gotham"}}).status, 400)
+        self.assertEqual(self.post("/api/ask", {"question": "x", "context": {"vehicle": "DROP TABLE"}}).status, 400)
+
+    def test_search_model_validation(self):
+        self.assertEqual(self.post("/api/search", {"q": "brake", "model": "bert"}).status, 200)
+        self.assertEqual(self.post("/api/search", {"q": "brake", "model": "gpt9"}).status, 400)
+
     def test_rejects_malformed_json(self):
         self.assertEqual(_FakeRequest("POST", "/api/ask", b"{not json").status, 400)
 

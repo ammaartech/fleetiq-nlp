@@ -75,47 +75,59 @@ SEVERITY_ACTIONS = {
     0: "No action needed",
 }
 
-# Words that mean different things in different contexts. For each sense we list
-# context words that point to it. A word with no senses is simply flagged as vague.
-AMBIGUOUS_TERMS: dict[str, dict[str, tuple[str, ...]]] = {
-    "hot": {
-        "engine temperature (fault)": ("engine", "motor", "temperature", "coolant", "travelling", "running", "bonnet", "gauge"),
-        "ambient weather (not a fault)": ("weather", "outside", "afternoon", "summer", "sun", "day"),
-        "cargo temperature / cold-chain": ("cargo", "pharma", "medicine", "container", "reefer", "cold"),
-    },
-    "heated": {
-        "engine temperature (fault)": ("engine", "motor", "highway", "temperature"),
-        "argument / driver behaviour": ("argument", "customer", "driver", "police"),
-    },
-    "stopped": {
-        "breakdown (fault)": ("suddenly", "died", "engine", "highway", "won", "start"),
-        "planned / traffic stop (not a fault)": ("signal", "checkpost", "toll", "police", "traffic", "rest", "lunch"),
-    },
-    "noise": {
-        "brake noise": ("brake", "braking", "pedal"),
-        "engine noise": ("engine", "motor", "knocking"),
-        "suspension noise": ("bump", "suspension", "speed breaker", "pothole"),
-    },
-    "leak": {
-        "coolant leak": ("coolant", "radiator", "green", "hose"),
-        "fuel leak": ("fuel", "diesel", "petrol", "smell"),
-        "oil leak": ("oil", "black", "engine oil"),
-    },
-    "leakage": {
-        "coolant leak": ("coolant", "radiator", "green", "hose"),
-        "fuel leak": ("fuel", "diesel"),
-        "oil leak": ("oil",),
-    },
-    "light": {
-        "dashboard warning light": ("dashboard", "warning", "battery", "glowing", "indicator", "check"),
-        "headlight / tail-light": ("headlight", "tail", "night", "lamp"),
-    },
-    "smoke": {
-        "exhaust smoke (fuel/engine)": ("exhaust", "black", "white", "silencer"),
-        "smoke from bonnet (overheating/fire)": ("bonnet", "engine bay", "steam", "burning"),
-    },
-    "problem": {},
-    "issue": {},
+# Words that mean different things in different contexts (used for word-sense disambiguation).
+# Each sense has a gloss (a dictionary-style definition with an example) and cue words.
+# Simplified Lesk compares the message with gloss + cues; BERT compares meaning with the gloss.
+# is_fault=False marks senses that are NOT a vehicle problem (e.g. hot weather).
+@dataclass(frozen=True)
+class Sense:
+    name: str
+    gloss: str
+    cues: tuple[str, ...]
+    is_fault: bool = True
+
+
+AMBIGUOUS_TERMS: dict[str, tuple[Sense, ...]] = {
+    "hot": (
+        Sense("engine temperature (fault)", "The engine or motor is running hot; the temperature gauge is high and the coolant may boil.",
+              ("engine", "motor", "temperature", "coolant", "travelling", "running", "bonnet", "gauge", "radiator")),
+        Sense("ambient weather (not a fault)", "The weather outside is hot; a sunny summer day with high air temperature.",
+              ("weather", "outside", "afternoon", "summer", "sun", "day", "today", "climate"), is_fault=False),
+        Sense("cargo temperature / cold-chain", "The cargo or container is warm; medicines in the reefer are above the cold-chain limit.",
+              ("cargo", "pharma", "medicine", "container", "reefer", "cold", "consignment")),
+    ),
+    "heated": (
+        Sense("engine temperature (fault)", "The engine got heated and is overheating while driving on the highway.",
+              ("engine", "motor", "highway", "temperature", "coolant")),
+        Sense("argument / driver behaviour (not a fault)", "A heated argument or angry exchange between the driver and a customer or police.",
+              ("argument", "customer", "police", "angry", "fight", "shouting"), is_fault=False),
+    ),
+    "stopped": (
+        Sense("breakdown (fault)", "The vehicle stopped suddenly because the engine died and it will not start again.",
+              ("suddenly", "died", "engine", "start", "breakdown", "dead")),
+        Sense("planned / traffic stop (not a fault)", "The truck stopped at a toll plaza, signal, checkpost or for a planned rest break.",
+              ("signal", "checkpost", "toll", "police", "traffic", "rest", "lunch", "plaza", "break"), is_fault=False),
+    ),
+    "noise": (
+        Sense("brake noise", "Squealing or grinding noise from the brakes when the pedal is pressed.", ("brake", "braking", "pedal", "stopping")),
+        Sense("engine noise", "Knocking or rattling noise from the engine or motor.", ("engine", "motor", "knocking", "rattling")),
+        Sense("suspension noise", "Clunking noise from the suspension over bumps and potholes.", ("bump", "suspension", "pothole", "speed breaker")),
+    ),
+    "leak": (
+        Sense("coolant leak", "Green coolant leaking from the radiator or hose.", ("coolant", "radiator", "green", "hose")),
+        Sense("fuel leak", "Diesel or petrol leaking from the fuel tank or lines, with a fuel smell.", ("fuel", "diesel", "petrol", "smell", "tank")),
+        Sense("oil leak", "Black engine oil leaking from the sump or gasket.", ("oil", "black", "sump", "gasket")),
+    ),
+    "light": (
+        Sense("dashboard warning light", "A warning light or indicator glowing on the dashboard.", ("dashboard", "warning", "battery", "glowing", "indicator", "check")),
+        Sense("headlight / tail-light", "The headlight, tail-light or lamp is not working at night.", ("headlight", "tail", "night", "lamp", "bulb")),
+    ),
+    "smoke": (
+        Sense("exhaust smoke (fuel/engine)", "Black or white smoke coming from the exhaust or silencer.", ("exhaust", "black", "white", "silencer")),
+        Sense("smoke from bonnet (overheating/fire)", "Smoke or steam coming from under the bonnet or engine bay, possible fire.", ("bonnet", "engine bay", "steam", "burning", "fire")),
+    ),
+    "problem": (),
+    "issue": (),
 }
 
 # Known city names, including older or alternative spellings.

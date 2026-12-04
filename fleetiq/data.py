@@ -123,6 +123,7 @@ def _generate_records() -> list[dict]:
             "date": (start + timedelta(days=rng.randint(1, 60))).isoformat(),
             "source": source, "city": vehicle["city"], "vehicleId": vehicle["plate"],
             "cargo": vehicle["cargo"], "text": text,
+            "label": fault,  # ground-truth fault (known because we generated the text); used to train/evaluate models
         })
     return sorted(records, key=lambda r: r["date"])
 
@@ -167,4 +168,54 @@ MANUALS: list[dict] = [
      "text": "Ensure driver and public safety first. Photograph the scene, record vehicle number, location and time, and inform "
              "the control room within 15 minutes. For breakdowns, the control room dispatches the nearest service partner and "
              "notifies affected customers."},
+]
+
+
+# Held-out evaluation set: NEW phrasings written independently of the templates above,
+# so models are tested on wording they have never seen (like real drivers).
+EVAL_SET: list[tuple[str, str]] = [
+    ("The needle on the temperature gauge is in the red zone", "overheat"),
+    ("Steam is coming out of the bonnet and the engine feels very hot", "overheat"),
+    ("Engine heating up badly after climbing the ghat section", "overheat"),
+    ("Radiator fan is not spinning and the engine is running hot", "overheat"),
+    ("There is a puddle of green liquid under the truck every morning", "coolant_leak"),
+    ("Coolant reservoir keeps emptying, hose looks wet", "coolant_leak"),
+    ("Radiator hose has a crack and is dripping", "coolant_leak"),
+    ("Coolant leaking from the bottom of the radiator", "coolant_leak"),
+    ("Truck would not crank this morning, battery seems dead", "battery"),
+    ("Self motor is weak and the vehicle takes long to start", "battery"),
+    ("Battery reading only 11 volts at rest", "battery"),
+    ("Had to jump start the vehicle twice this week", "battery"),
+    ("Charging warning light is on while driving", "alternator"),
+    ("Alternator making whining noise and battery is draining", "alternator"),
+    ("Battery not getting charged even after a long drive", "alternator"),
+    ("Fan belt is loose and the charging indicator glows", "alternator"),
+    ("Pedal goes all the way to the floor when I brake", "brake"),
+    ("Grinding sound from the front wheels while stopping", "brake"),
+    ("Braking distance has increased a lot, feels unsafe", "brake"),
+    ("Air pressure warning for brakes keeps coming on", "brake"),
+    ("Rear left tyre went flat on the expressway", "tyre"),
+    ("Tyre exploded near the toll gate", "tyre"),
+    ("Tread on the front tires is completely worn", "tyre"),
+    ("Got a puncture, need a spare wheel urgently", "tyre"),
+    ("Gears are grinding and hard to shift into third", "transmission"),
+    ("Clutch pedal is very stiff", "transmission"),
+    ("Vehicle jumps out of gear on slopes", "transmission"),
+    ("Gearbox making a loud noise when changing gears", "transmission"),
+    ("Strong smell of diesel near the fuel tank", "fuel"),
+    ("Fuel consumption has gone up suddenly", "fuel"),
+    ("Thick black smoke from the exhaust when accelerating", "fuel"),
+    ("Fuel is dripping from the tank", "fuel"),
+    ("Engine cut off in the middle of the road and would not restart", "stall"),
+    ("Truck broke down on the highway", "stall"),
+    ("Vehicle suddenly stopped and is not starting again", "stall"),
+    ("Engine dies whenever it idles at signals", "stall"),
+    ("Our truck rammed into a car at the junction", "accident"),
+    ("Minor collision with an auto rickshaw, headlight broken", "accident"),
+    ("Vehicle skidded and hit the barrier", "accident"),
+    ("Bus hit our truck from behind at the signal", "accident"),
+    ("Customer says the consignment has not arrived yet", "delay"),
+    ("Parcel delivery is two days late", "delay"),
+    ("Medicines were delivered much later than promised", "delay"),
+    ("Order still pending, shipment stuck at the depot", "delay"),
 ]

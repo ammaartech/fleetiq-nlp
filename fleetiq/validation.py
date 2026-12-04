@@ -61,3 +61,23 @@ def optional_int(value, field: str, default: int, low: int = 1, high: int = MAX_
     if not low <= number <= high:
         raise ApiError(400, f"'{field}' must be between {low} and {high}")
     return number
+
+
+def optional_float(value, field: str, default: float, low: float, high: float) -> float:
+    if value in (None, ""):
+        return default
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ApiError(400, f"'{field}' must be a number") from None
+    if not low <= number <= high:
+        raise ApiError(400, f"'{field}' must be between {low} and {high}")
+    return number
+
+
+def optional_object(value, field: str) -> dict:
+    if value in (None, ""):
+        return {}
+    if not isinstance(value, dict):
+        raise ApiError(400, f"'{field}' must be an object")
+    return value

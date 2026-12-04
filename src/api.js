@@ -18,10 +18,17 @@ async function request(path, body) {
   return data;
 }
 
+const query = (params) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v));
+  return q.toString() ? `?${q}` : '';
+};
+
 export const api = {
   analyze: (text) => request('/api/analyze', { text }),
   analyzeBatch: (texts) => request('/api/analyze', { texts }),
-  search: (q, filters = {}) => request('/api/search', { q, ...filters }),
-  ask: (question) => request('/api/ask', { question }),
+  search: (q, options = {}) => request('/api/search', { q, ...options }),
+  ask: (question, context) => request('/api/ask', { question, context }),
   stats: () => request('/api/stats'),
+  records: (filters = {}) => request(`/api/records${query(filters)}`),
+  lab: (tool, params = {}) => request('/api/lab', { tool, ...params }),
 };

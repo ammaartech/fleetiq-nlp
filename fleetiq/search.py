@@ -25,8 +25,9 @@ CONCEPT_WEIGHT = 3
 def _enrich(record: dict) -> dict:
     """Attach the NLP results to a stored record."""
     cls = classify(record["text"])["primary"]
+    severity = triage(record["text"], cls["key"])
     return {**record, "fault": cls["key"], "faultName": cls["name"], "category": cls["category"],
-            "severity": triage(record["text"], cls["key"])["label"]}
+            "severity": severity["label"], "severityLevel": severity["level"]}
 
 
 DOCUMENTS: list[dict] = [_enrich(r) for r in RECORDS]
